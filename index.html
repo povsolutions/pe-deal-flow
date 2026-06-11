@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mid-Market PE Deal Flow</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --border: #e4e7ec;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --tag-ind: #fff7ed; --tag-ind-text: #c2410c;
+      --tag-health: #f0fdf4; --tag-health-text: #15803d;
+      --tag-tech: #faf5ff; --tag-tech-text: #7e22ce;
+      --tag-cons: #ecfdf5; --tag-cons-text: #065f46;
+      --tag-dist: #fff1f2; --tag-dist-text: #be123c;
+      --tag-def: #f1f5f9; --tag-def-text: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .nav-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .refresh-btn:hover {
+      background: var(--bg);
+      color: var(--text);
+      border-color: #c0c7d4;
+    }
+
+    .refresh-btn.spinning .refresh-icon { animation: spin 0.8s linear infinite; }
+
+    .refresh-icon { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HERO */
+    .hero {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 20px;
+    }
+
+    .hero-inner {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* FILTERS */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--accent-light);
+      border-color: #bfdbfe;
+      color: var(--accent);
+    }
+
+    /* MAIN */
+    .main {
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+
+    .results-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .results-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .last-fetched {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* DEAL CARDS */
+    .deals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .deal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      transition: box-shadow 0.15s, border-color 0.15s;
+      cursor: default;
+    }
+
+    .deal-card:hover {
+      box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+      border-color: #c8d3e4;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .sector-tag {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+      letter-spacing: 0.1px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: #4b5563;
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-source {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .card-date {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .read-more {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .read-more:hover { text-decoration: underline; }
+
+    /* STATES */
+    .state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    .state-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .state-sub { font-size: 13px; color: var(--muted); }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 18px; }
+      .card-top { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="nav-icon">PE</div>
+    <span class="nav-title">Mid-Market Deal Flow</span>
+  </div>
+  <div class="nav-right">
+    <button class="refresh-btn" onclick="loadDeals(true)">
+      <span class="refresh-icon">↻</span> Refresh
+    </button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-inner">
+    <h1>Mid-Market PE Acquisitions &amp; Roll-Ups</h1>
+    <p>Latest deals from private equity — home services, industrials, healthcare, B2B services &amp; more.</p>
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-sector="all" onclick="setFilter('all', this)">All Sectors</button>
+      <button class="filter-btn" data-sector="industrial" onclick="setFilter('industrial', this)">Industrials</button>
+      <button class="filter-btn" data-sector="health" onclick="setFilter('health', this)">Healthcare</button>
+      <button class="filter-btn" data-sector="construction" onclick="setFilter('construction', this)">Construction &amp; Home Services</button>
+      <button class="filter-btn" data-sector="tech" onclick="setFilter('tech', this)">Technology</button>
+      <button class="filter-btn" data-sector="services" onclick="setFilter('services', this)">Business Services</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="results-meta" id="results-meta" style="display:none">
+    <span class="results-count" id="results-count"></span>
+    <span class="last-fetched" id="last-fetched"></span>
+  </div>
+  <div id="content">
+    <div class="state-box">
+      <div class="spinner"></div>
+      <div class="state-title">Fetching latest deals</div>
+      <div class="state-sub">Pulling from PE news sources…</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Sources: <a href="https://www.themiddlemarket.com" target="_blank">Mergers &amp; Acquisitions</a> &amp; <a href="https://www.pehub.com" target="_blank">PE Hub</a> via RSS.
+  &nbsp;·&nbsp; Refreshes on page load.
+</footer>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+// RSS feeds via rss2json (free, CORS-friendly converter)
+const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url=';
+const FEEDS = [
+  { name: 'Mergers & Acquisitions', url: 'https://www.themiddlemarket.com/feed' },
+  { name: 'PE Hub',                 url: 'https://www.pehub.com/feed/' },
+];
+
+// Keywords that signal a PE acquisition/roll-up
+const DEAL_KEYWORDS = [
+  'acqui', 'buyout', 'buy-out', 'roll-up', 'add-on', 'platform',
+  'private equity', 'invested in', 'investment in', 'acquired',
+  'merger', 'transaction', 'deal', 'capital partners', 'backed',
+  'portfolio company', 'portco',
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let allDeals = [];
+let activeFilter = 'all';
+
+// ─── SECTOR UTILS ─────────────────────────────────────────────────────────────
+function detectSector(text) {
+  const t = text.toLowerCase();
+  if (/hvac|plumb|electric|roofing|home service|field service|landscap|pest|lawn|window|garage|pool/.test(t)) return 'construction';
+  if (/health|dental|dso|medical|clinic|hospice|therapy|behavioral|pharma|life science|orthoped|vision|eye care|aesthetic/.test(t)) return 'health';
+  if (/manufactur|industrial|distribut|equipment|machiner|utility|energy|aerospace|defense|packaging|chemical/.test(t)) return 'industrial';
+  if (/software|tech|msp|it service|saas|data|cyber|digital|cloud|managed service/.test(t)) return 'tech';
+  if (/service|staffing|logistic|transport|marketing|accounting|legal|finance|insurance|consulting/.test(t)) return 'services';
+  return 'other';
+}
+
+const SECTOR_LABELS = {
+  construction: 'Construction & Home Services',
+  health: 'Healthcare',
+  industrial: 'Industrials',
+  tech: 'Technology',
+  services: 'Business Services',
+  other: 'Other',
+};
+
+const SECTOR_CLASSES = {
+  construction: { bg: 'var(--tag-cons)', color: 'var(--tag-cons-text)' },
+  health:        { bg: 'var(--tag-health)', color: 'var(--tag-health-text)' },
+  industrial:    { bg: 'var(--tag-ind)', color: 'var(--tag-ind-text)' },
+  tech:          { bg: 'var(--tag-tech)', color: 'var(--tag-tech-text)' },
+  services:      { bg: 'var(--tag-def)', color: 'var(--tag-def-text)' },
+  other:         { bg: 'var(--tag-def)', color: 'var(--tag-def-text)' },
+};
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function isDealItem(item) {
+  const text = ((item.title || '') + ' ' + (item.description || '')).toLowerCase();
+  return DEAL_KEYWORDS.some(kw => text.includes(kw));
+}
+
+function stripHtml(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html || '';
+  return tmp.textContent || tmp.innerText || '';
+}
+
+function truncate(str, n) {
+  if (str.length <= n) return str;
+  return str.slice(0, str.lastIndexOf(' ', n)) + '…';
+}
+
+function formatDate(dateStr) {
+  try {
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch { return ''; }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── FETCH ────────────────────────────────────────────────────────────────────
+async function fetchFeed(feed) {
+  const url = `${RSS2JSON}${encodeURIComponent(feed.url)}&count=30`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.status !== 'ok') throw new Error('Feed error: ' + data.message);
+  return (data.items || []).map(item => ({
+    title:       stripHtml(item.title),
+    description: truncate(stripHtml(item.description), 200),
+    link:        item.link,
+    pubDate:     item.pubDate,
+    source:      feed.name,
+    sector:      detectSector((item.title || '') + ' ' + (item.description || '')),
+    isValid:     isDealItem(item),
+  }));
+}
+
+async function loadDeals(forceRefresh = false) {
+  if (!forceRefresh && allDeals.length > 0) return;
+
+  setLoading(true);
+
+  const btn = document.querySelector('.refresh-btn');
+  btn.classList.add('spinning');
+
+  try {
+    const results = await Promise.allSettled(FEEDS.map(fetchFeed));
+    const items = results
+      .filter(r => r.status === 'fulfilled')
+      .flatMap(r => r.value)
+      .filter(item => item.isValid);
+
+    // Deduplicate by title similarity, sort newest first
+    const seen = new Set();
+    allDeals = items.filter(item => {
+      const key = item.title.slice(0, 60).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+
+    document.getElementById('last-fetched').textContent =
+      'Fetched ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    document.getElementById('results-meta').style.display = 'flex';
+
+    renderDeals();
+  } catch (err) {
+    showError('Could not load feeds. ' + err.message);
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderDeals() {
+  const filtered = activeFilter === 'all'
+    ? allDeals
+    : allDeals.filter(d => d.sector === activeFilter);
+
+  document.getElementById('results-count').textContent =
+    `${filtered.length} deal${filtered.length !== 1 ? 's' : ''}`;
+
+  if (filtered.length === 0) {
+    document.getElementById('content').innerHTML = `
+      <div class="state-box">
+        <div style="font-size:28px;margin-bottom:12px">📭</div>
+        <div class="state-title">No deals in this sector right now</div>
+        <div class="state-sub">Try another filter or check back later.</div>
+      </div>`;
+    return;
+  }
+
+  const html = filtered.map(deal => {
+    const sc = SECTOR_CLASSES[deal.sector] || SECTOR_CLASSES.other;
+    const label = SECTOR_LABELS[deal.sector] || 'Other';
+    return `
+      <div class="deal-card">
+        <div class="card-top">
+          <div class="card-title">${escHtml(deal.title)}</div>
+          <span class="sector-tag" style="background:${sc.bg};color:${sc.color}">${escHtml(label)}</span>
+        </div>
+        <div class="card-desc">${escHtml(deal.description)}</div>
+        <div class="card-footer">
+          <div class="card-meta">
+            <span class="card-source">${escHtml(deal.source)}</span>
+            <span style="color:var(--border)">·</span>
+            <span class="card-date">${formatDate(deal.pubDate)}</span>
+          </div>
+          ${deal.link ? `<a class="read-more" href="${escHtml(deal.link)}" target="_blank" rel="noopener">Read more ↗</a>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `<div class="deals-list">${html}</div>`;
+}
+
+function setLoading(on) {
+  if (on) {
+    document.getElementById('content').innerHTML = `
+      <div class="state-box">
+        <div class="spinner"></div>
+        <div class="state-title">Fetching latest deals</div>
+        <div class="state-sub">Pulling from PE news sources…</div>
+      </div>`;
+  }
+}
+
+function showError(msg) {
+  document.getElementById('content').innerHTML = `
+    <div class="state-box">
+      <div style="font-size:28px;margin-bottom:12px">⚠️</div>
+      <div class="state-title">Could not load deals</div>
+      <div class="state-sub">${escHtml(msg)}</div>
+    </div>`;
+}
+
+function setFilter(sector, el) {
+  activeFilter = sector;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderDeals();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadDeals();
+</script>
+
+</body>
+</html>
